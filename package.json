@@ -51,7 +51,8 @@
   },
   "allowScripts": {
     "@discordjs/opus": true,
-    "classic-level": true
+    "classic-level": true,
+    "msedge-tts": false
   },
   "overrides": {
     "ws": "8.22.0",
