@@ -3,6 +3,7 @@ node_modules/
 
 # Personal Config
 config/settings.json
+config/settings.json.backup
 
 # Old files
 *.old

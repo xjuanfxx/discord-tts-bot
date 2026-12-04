@@ -113,7 +113,7 @@ that may affect your current installation.
 
 * **Node.js 22.12 or newer is now required** (it's required by `@discordjs/voice`, which handles Discord's encrypted voice). Check your version with `node -v` before updating.
 * Run `npm install` (there are new dependencies) and `npm run deploy` (there are new commands).
-* The new settings are optional, your current `settings.json` keeps working. If you already had `elevenlabs_api_key`, it is used as is.
+* The new settings are added to your `settings.json` automatically on the first start (with their default values), your current values are kept. If you already had `elevenlabs_api_key`, it is used as is.
 * Emojis are now read by their name. Set `enable_emoji_names` to `false` to keep skipping them.
 
 ## Creating your Bot Token
@@ -144,13 +144,13 @@ Inside the `config` folder, rename the file *settings.json.example* to *settings
 {
   "token": "YOUR_DISCORD_TOKEN",
   "prefix": "$",
-  "owner_id": "123123123",
+  "owner_id": "",
   "owner_reporting": false,
   "presence_refresh_interval": 600000,
   "default_disconnect_timeout": 5,
   "testing_guild_id": "",
   "provider_type": "level",
-  "redis_url": "redis://ip:port",
+  "redis_url": "",
   "enable_tts_channels": false,
   "enable_keep_alive": false,
   "enable_who_said": false,
@@ -179,6 +179,8 @@ Inside the `config` folder, rename the file *settings.json.example* to *settings
 ```
 
 </details>
+
+> **New settings are added automatically**: when the bot starts, every setting from `settings.json.example` that your `settings.json` doesn't have yet (e.g. after an update) is added with its default value. Your values are never changed and a backup is saved as `settings.json.backup`. If there's no `settings.json` at all, the bot creates it from the example and asks you to fill in the token.
 
 Every setting can also be set with an environment variable: `DISCORD_` + the setting in uppercase (e.g. `max_message_length` → `DISCORD_MAX_MESSAGE_LENGTH`). Environment variables take precedence over the JSON file. Only `token` is required.
 

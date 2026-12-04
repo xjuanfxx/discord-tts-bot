@@ -1,10 +1,11 @@
 const path = require('path');
 const { ExtendedClient, ConfigProvider } = require('@greencoast/discord.js-extended');
 const logger = require('@greencoast/logger');
-const { validateConfigFile, treatEmptyValuesAsNull } = require('./utils/config-file');
+const { validateConfigFile, syncConfigFile, treatEmptyValuesAsNull } = require('./utils/config-file');
 const { describeDiscordError } = require('./utils/discord-errors');
 
 validateConfigFile();
+syncConfigFile();
 
 const config = new ConfigProvider({
   env: process.env,

@@ -10,7 +10,7 @@ const { DISCONNECT_TIMEOUT, WEBSITE_URL } = require('./common/constants');
 const { GatewayIntentBits } = require('discord.js');
 
 const pkg = require('../package.json');
-const { validateConfigFile, treatEmptyValuesAsNull } = require('./utils/config-file');
+const { validateConfigFile, syncConfigFile, treatEmptyValuesAsNull } = require('./utils/config-file');
 const { describeDiscordError } = require('./utils/discord-errors');
 
 const SUPPORTED_PROVIDERS = ['level', 'redis'];
@@ -22,6 +22,7 @@ const validateUnitInterval = (name, value) => {
 };
 
 validateConfigFile();
+syncConfigFile();
 
 const config = new ConfigProvider({
   configPath: path.join(__dirname, '../config/settings.json'),

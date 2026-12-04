@@ -64,6 +64,71 @@ const validateConfigFile = () => {
   }
 };
 
+const EXAMPLE_PATH = path.join(__dirname, '../../config/settings.json.example');
+
+/**
+ * Adds to config/settings.json the settings of settings.json.example that it doesn't have yet (new options
+ * added in an update), with their default value. It never changes nor removes the settings that are already
+ * there. If settings.json doesn't exist, it's created from the example (unless the bot is configured with
+ * environment variables), and the bot stops so the token can be filled in.
+ * Call it after validateConfigFile().
+ * @returns {string[]} The settings that were added.
+ */
+const syncConfigFile = () => {
+  if (!fs.existsSync(EXAMPLE_PATH)) {
+    return [];
+  }
+
+  const example = JSON.parse(fs.readFileSync(EXAMPLE_PATH, 'utf8'));
+
+  if (!fs.existsSync(CONFIG_PATH)) {
+    if (process.env.DISCORD_TOKEN) {
+      // Configured with environment variables, there's no need for a settings.json.
+      return [];
+    }
+
+    try {
+      fs.writeFileSync(CONFIG_PATH, `${JSON.stringify(example, null, 2)}\n`);
+    } catch (error) {
+      logger.fatal(`There is no config/settings.json and it could not be created: ${error.message}`);
+      process.exit(1);
+    }
+
+    logger.fatal('Created config/settings.json from settings.json.example. Fill in your bot token (and the other settings you want) and start the bot again.');
+    process.exit(1);
+  }
+
+  const current = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+  const missing = Object.keys(example).filter((key) => !(key in current));
+
+  if (missing.length < 1) {
+    return [];
+  }
+
+  // Keep the order of the example, and any setting that isn't in the example at the end.
+  const merged = {};
+  Object.keys(example).forEach((key) => {
+    merged[key] = key in current ? current[key] : example[key];
+  });
+  Object.keys(current).forEach((key) => {
+    if (!(key in merged)) {
+      merged[key] = current[key];
+    }
+  });
+
+  try {
+    fs.copyFileSync(CONFIG_PATH, `${CONFIG_PATH}.backup`);
+    fs.writeFileSync(CONFIG_PATH, `${JSON.stringify(merged, null, 2)}\n`);
+  } catch (error) {
+    // e.g. a read-only Docker volume. Not fatal, the missing settings just use their default value.
+    logger.warn(`Could not add the new settings (${missing.join(', ')}) to config/settings.json: ${error.message}`);
+    return [];
+  }
+
+  logger.info(`Added the new settings ${missing.join(', ')} to config/settings.json with their default values (backup saved as settings.json.backup).`);
+  return missing;
+};
+
 const EMPTY_VALUES = ['', 'null', 'undefined'];
 
 /**
@@ -82,5 +147,6 @@ const treatEmptyValuesAsNull = (config) => {
 
 module.exports = {
   validateConfigFile,
+  syncConfigFile,
   treatEmptyValuesAsNull
 };
