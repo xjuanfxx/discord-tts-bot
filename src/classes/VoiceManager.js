@@ -12,6 +12,11 @@ const {
 const READY_TIMEOUT = 20000;
 // How long to wait for a recoverable disconnect (e.g. being moved to another channel) to reconnect.
 const RECONNECT_TIMEOUT = 5000;
+// How long the player waits for more audio before giving up on a message. Streamed providers (Fish Audio,
+// ElevenLabs, Edge) send the audio while it's generated and can pause for a moment in long messages. The
+// default of @discordjs/voice (5 frames = 100 ms) ended the message on the first pause, cutting long paragraphs.
+const MAX_AUDIO_WAIT = 5000;
+const FRAME_DURATION = 20;
 
 class VoiceManager {
   /**
@@ -27,7 +32,11 @@ class VoiceManager {
 
     // The default noSubscriber behavior (Pause) keeps the current message paused while reconnecting
     // (e.g. when a moderator moves the bot) and resumes it once connected again.
-    this.player = options.audioPlayer || new AudioPlayer();
+    this.player = options.audioPlayer || new AudioPlayer({
+      behaviors: {
+        maxMissedFrames: Math.round(MAX_AUDIO_WAIT / FRAME_DURATION)
+      }
+    });
   }
 
   /**
