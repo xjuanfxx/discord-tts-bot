@@ -1,7 +1,8 @@
 const { Readable } = require('stream');
 const axios = require('axios');
 const logger = require('@greencoast/logger');
-const { createAudioResource } = require('@discordjs/voice');
+const { createAudioResource, StreamType } = require('@discordjs/voice');
+const prism = require('prism-media');
 const Queue = require('../Queue');
 const VoiceManager = require('../VoiceManager');
 
@@ -157,11 +158,14 @@ class TTSPlayer {
     if (!payload.audioResource) {
       payload.audioResource = (async () => {
         const data = payload.prefetched ? await payload.prefetched : null;
-        return createAudioResource(data ? Readable.from([data]) : payload.resource, {
-          metadata: {
-            title: payload.sentence
-          }
-        });
+        const input = data ? Readable.from([data]) : payload.resource;
+        const metadata = { title: payload.sentence };
+
+        if (payload.format && typeof input !== 'string') {
+          return createAudioResource(TTSPlayer.decode(input, payload.format), { inputType: StreamType.Raw, metadata });
+        }
+
+        return createAudioResource(input, { metadata });
       })();
     }
 
@@ -283,6 +287,33 @@ class TTSPlayer {
     }
   }
 }
+
+/**
+ * Decodes an audio stream of a known format to the raw PCM that Discord needs. Telling ffmpeg the format and not
+ * letting it probe the input makes it start right away: the default (letting ffmpeg detect the format) waited
+ * for ~1s of data before producing anything.
+ * @param {Readable} input
+ * @param {string} format e.g. "mp3"
+ * @returns {Readable} 48kHz stereo signed 16-bit PCM.
+ */
+TTSPlayer.decode = (input, format) => {
+  const ffmpeg = new prism.FFmpeg({
+    args: [
+      '-analyzeduration', '0', '-probesize', '32', '-fflags', 'nobuffer', '-f', format, '-i', '-',
+      '-loglevel', '0', '-f', 's16le', '-ar', '48000', '-ac', '2'
+    ]
+  });
+
+  // pipe() doesn't forward errors nor close the source, do both so nothing is left open.
+  input.on('error', (error) => ffmpeg.destroy(error));
+  ffmpeg.once('close', () => {
+    if (typeof input.destroy === 'function' && !input.destroyed) {
+      input.destroy();
+    }
+  });
+
+  return input.pipe(ffmpeg);
+};
 
 /**
  * Frees what payloads that won't be played are holding (open HTTP streams, ffmpeg processes).

@@ -4,7 +4,7 @@
  * This class represents the data that is used to run the TTSPlayer.
  */
 class Payload {
-  constructor(resource, sentence, providerName, extras) {
+  constructor(resource, sentence, providerName, extras, format = null) {
     /**
      * The readable stream or URL that points to a readable stream of the TTS message to be played.
      * @type {string|ReadableStream}
@@ -28,6 +28,13 @@ class Payload {
      * @type {object}
      */
     this.extras = extras;
+
+    /**
+     * The container format of the audio (e.g. "mp3"), if the provider knows it. With it, ffmpeg starts
+     * decoding right away instead of waiting for enough data to detect the format (~1s less until it speaks).
+     * @type {string|null}
+     */
+    this.format = format;
   }
 }
 

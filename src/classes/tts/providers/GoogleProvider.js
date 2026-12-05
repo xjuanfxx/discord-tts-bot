@@ -17,7 +17,7 @@ class GoogleProvider extends AbstractProvider {
         });
 
         resolve(data.map(({ url, shortText }) => {
-          return new Payload(url, shortText, GoogleProvider.NAME, extras);
+          return new Payload(url, shortText, GoogleProvider.NAME, extras, 'mp3');
         }));
       } catch (error) {
         reject(error);

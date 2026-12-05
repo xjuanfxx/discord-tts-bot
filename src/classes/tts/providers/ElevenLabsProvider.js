@@ -63,7 +63,8 @@ class ElevenLabsProvider extends AbstractProvider {
         timeout: REQUEST_TIMEOUT
       });
 
-      return new Payload(response.data, text, ElevenLabsProvider.NAME, extras);
+      const format = String(this.config.get('ELEVENLABS_OUTPUT_FORMAT') || '').startsWith('mp3') ? 'mp3' : null;
+      return new Payload(response.data, text, ElevenLabsProvider.NAME, extras, format);
     } catch (error) {
       throw new Error(`ElevenLabs request failed: ${await ElevenLabsProvider.describeError(error)}`);
     }

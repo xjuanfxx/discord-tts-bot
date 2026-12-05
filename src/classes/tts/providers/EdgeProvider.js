@@ -85,7 +85,7 @@ class EdgeProvider extends AbstractProvider {
       pitch: extras.pitch || 'default'
     });
 
-    return new Payload(audioStream, sentence, EdgeProvider.NAME, extras);
+    return new Payload(audioStream, sentence, EdgeProvider.NAME, extras, 'mp3');
   }
 
   /**

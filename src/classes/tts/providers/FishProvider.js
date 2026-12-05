@@ -57,7 +57,7 @@ class FishProvider extends AbstractProvider {
         timeout: REQUEST_TIMEOUT
       });
 
-      return new Payload(response.data, text, FishProvider.NAME, extras);
+      return new Payload(response.data, text, FishProvider.NAME, extras, 'mp3');
     } catch (error) {
       throw new Error(`Fish Audio request failed: ${await FishProvider.describeError(error)}`);
     }
