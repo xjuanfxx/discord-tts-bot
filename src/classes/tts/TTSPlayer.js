@@ -161,8 +161,8 @@ class TTSPlayer {
         const input = data ? Readable.from([data]) : payload.resource;
         const metadata = { title: payload.sentence };
 
-        if (payload.format && typeof input !== 'string') {
-          return createAudioResource(TTSPlayer.decode(input, payload.format), { inputType: StreamType.Raw, metadata });
+        if (payload.format && typeof input !== 'string' && TTSPlayer.ffmpegHasOpus()) {
+          return createAudioResource(TTSPlayer.decode(input, payload.format), { inputType: StreamType.OggOpus, metadata });
         }
 
         return createAudioResource(input, { metadata });
@@ -288,19 +288,38 @@ class TTSPlayer {
   }
 }
 
+let ffmpegHasOpus = null;
+
 /**
- * Decodes an audio stream of a known format to the raw PCM that Discord needs. Telling ffmpeg the format and not
- * letting it probe the input makes it start right away: the default (letting ffmpeg detect the format) waited
- * for ~1s of data before producing anything.
+ * Whether the installed ffmpeg can encode Opus (libopus). Checked once.
+ * @returns {boolean}
+ */
+TTSPlayer.ffmpegHasOpus = () => {
+  if (ffmpegHasOpus === null) {
+    try {
+      ffmpegHasOpus = prism.FFmpeg.getInfo().output.includes('--enable-libopus');
+    } catch (error) {
+      ffmpegHasOpus = false;
+    }
+  }
+
+  return ffmpegHasOpus;
+};
+
+/**
+ * Converts an audio stream of a known format to Ogg Opus, which Discord plays without any further encoding
+ * (so it doesn't need the native @discordjs/opus module). Telling ffmpeg the format and not letting it probe
+ * the input makes it start right away, and 20ms Ogg pages make it hand out the audio right away too: with
+ * the defaults (format detection and 1s pages) each step added ~1s before the bot started speaking.
  * @param {Readable} input
  * @param {string} format e.g. "mp3"
- * @returns {Readable} 48kHz stereo signed 16-bit PCM.
+ * @returns {Readable} An Ogg Opus stream at 48kHz stereo.
  */
 TTSPlayer.decode = (input, format) => {
   const ffmpeg = new prism.FFmpeg({
     args: [
       '-analyzeduration', '0', '-probesize', '32', '-fflags', 'nobuffer', '-f', format, '-i', '-',
-      '-loglevel', '0', '-f', 's16le', '-ar', '48000', '-ac', '2'
+      '-loglevel', '0', '-acodec', 'libopus', '-f', 'opus', '-page_duration', '20000', '-ar', '48000', '-ac', '2'
     ]
   });
 
